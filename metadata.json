@@ -1,0 +1,6 @@
+{
+  "name": "Ψηφιακή Αγορά",
+  "description": "Διαδραστικό Αρχείο & AI Πλατφόρμα Αρχαίων Ελλήνων Φιλοσόφων — Διάβασε τα σωζόμενα έργα και συνομίλησε με κάθε στοχαστή βάσει των αυθεντικών του κειμένων.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

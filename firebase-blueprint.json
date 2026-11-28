@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "Philosopher": {
+      "title": "Philosopher",
+      "description": "Ancient Greek or Greek-speaking philosopher profile in the Digital Agora archive.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Numeric catalog identifier (1..68)"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-safe slug identifier"
+        },
+        "name_el": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "name_en": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "birth_death_year": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "era": {
+          "type": "string",
+          "enum": ["presocratic", "classical", "hellenistic", "roman", "late_antiquity"]
+        },
+        "school": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "preservation_type": {
+          "type": "string",
+          "enum": ["indirect", "complete_or_extensive", "fragmentary", "testimonia_only"]
+        },
+        "statue_image_url": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "statue_caption_el": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "is_authentic_portrait": {
+          "type": "boolean"
+        },
+        "summary_el": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "what_survives_el": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "focus_areas_el": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "societal_impact_el": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "modern_influence_el": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "philosophical_method_prompt": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "concepts": {
+          "type": "array",
+          "description": "Up to 12 key philosophical concepts"
+        },
+        "starter_questions": {
+          "type": "array",
+          "description": "3-4 high-level starter questions for mobile quick-chat"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "name_el",
+        "name_en",
+        "birth_death_year",
+        "era",
+        "school",
+        "preservation_type",
+        "is_authentic_portrait",
+        "summary_el",
+        "what_survives_el",
+        "focus_areas_el",
+        "societal_impact_el",
+        "modern_influence_el",
+        "philosophical_method_prompt",
+        "concepts",
+        "starter_questions"
+      ]
+    },
+    "PhilosopherWork": {
+      "title": "PhilosopherWork",
+      "description": "Surviving work, fragments, or commentary with copyright licensing metadata and null-protected restricted PDF URLs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "philosopher_id": {
+          "type": "integer"
+        },
+        "title_el": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "title_ancient": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "work_type": {
+          "type": "string",
+          "enum": ["complete", "fragments", "papyrus", "commentary", "indirect_dialogue"]
+        },
+        "license_status": {
+          "type": "string",
+          "enum": ["open_public_domain", "creative_commons", "copyrighted_restricted"]
+        },
+        "is_downloadable": {
+          "type": "boolean"
+        },
+        "pdf_url": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Null when is_downloadable is false so restricted URLs are never exposed."
+        },
+        "copyright_note_el": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "source_attribution": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "philosopher_id",
+        "title_el",
+        "work_type",
+        "license_status",
+        "is_downloadable",
+        "copyright_note_el",
+        "source_attribution"
+      ]
+    },
+    "CorpusChunk": {
+      "title": "CorpusChunk",
+      "description": "Grounded archival passage chunk with 1536-dim semantic vector representation for RAG.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "philosopher_id": {
+          "type": "integer"
+        },
+        "work_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "passage_ref": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "text_ancient": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "text_modern_el": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "embedding": {
+          "type": "array",
+          "description": "1536-dimensional embedding vector representation"
+        }
+      },
+      "required": [
+        "id",
+        "philosopher_id",
+        "work_id",
+        "passage_ref",
+        "text_ancient",
+        "text_modern_el"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated member profile and preferences (dark theme, enriched visual edition).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "enrichedEdition": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "themePreference", "enrichedEdition", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/philosophers/{philosopherId}": {
+      "schema": {
+        "$ref": "#/entities/Philosopher"
+      },
+      "description": "Public read-only curated catalog of the 68 Ancient Greek philosophers."
+    },
+    "/philosopher_works/{workId}": {
+      "schema": {
+        "$ref": "#/entities/PhilosopherWork"
+      },
+      "description": "Public read-only catalog of surviving philosophical works and copyright status; locked works keep pdf_url null."
+    },
+    "/corpus_chunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/CorpusChunk"
+      },
+      "description": "Public read-only grounded text passages and citations used by the AI philosopher dialogue."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-only private profile & settings for authenticated members."
+    }
+  }
+}

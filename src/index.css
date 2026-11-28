@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-base: #ECE6D4;
+  --bg-elevated: #F4EFE2;
+  --border-stone: #9D9D8C;
+  --ink-primary: #2B2A25;
+  --ink-muted: #5C5C50;
+  --accent-bronze: #8A5A3B;
+  --accent-bronze-hover: #73492E;
+  --surface-tint: rgba(157, 157, 140, 0.16);
+}
+
+.dark {
+  --bg-base: #1B1B18;
+  --bg-elevated: #25241F;
+  --border-stone: #6E6E60;
+  --ink-primary: #ECE6D4;
+  --ink-muted: #B5B2A2;
+  --accent-bronze: #C59B6D;
+  --accent-bronze-hover: #D4AE82;
+  --surface-tint: rgba(110, 110, 96, 0.22);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-base);
+  color: var(--ink-primary);
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--bg-base);
+  color: var(--ink-primary);
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.font-display {
+  font-family: 'Roboto Condensed', sans-serif;
+}
+
+.font-serif-slab {
+  font-family: 'Roboto Slab', serif;
+}
+
+.font-sans-body {
+  font-family: 'Manrope', system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Custom museum hairline scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-base);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-stone);
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

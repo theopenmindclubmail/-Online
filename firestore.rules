@@ -1,0 +1,122 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPhilosopherDoc(data) {
+      return data.slug is string
+        && data.slug.size() >= 2
+        && data.slug.size() <= 64
+        && data.name_el is string
+        && data.name_el.size() >= 2
+        && data.name_el.size() <= 140
+        && data.era in ['presocratic', 'classical', 'hellenistic', 'roman', 'late_antiquity']
+        && data.preservation_type in ['indirect', 'complete_or_extensive', 'fragmentary', 'testimonia_only'];
+    }
+
+    function isValidWorkDoc(data) {
+      return data.id is string
+        && data.id.size() >= 2
+        && data.id.size() <= 128
+        && data.philosopher_id is int
+        && data.license_status in ['open_public_domain', 'creative_commons', 'copyrighted_restricted']
+        && data.is_downloadable is bool
+        && (data.is_downloadable == true || data.pdf_url == null);
+    }
+
+    function isValidChunkDoc(data) {
+      return data.id is string
+        && data.id.size() >= 2
+        && data.id.size() <= 128
+        && data.philosopher_id is int
+        && data.passage_ref is string
+        && data.passage_ref.size() >= 2
+        && data.passage_ref.size() <= 140;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'themePreference', 'enrichedEdition', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'themePreference', 'enrichedEdition', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.themePreference in ['light', 'dark']
+        && data.enrichedEdition is bool
+        && (!('email' in data) || (data.email is string && data.email.size() <= 256))
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 160))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Health connection ping document (read-only single doc get)
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Curated read-only archive of 68 Ancient Greek Philosophers
+    match /philosophers/{philosopherId} {
+      allow get: if isValidId(philosopherId) && (resource == null || isValidPhilosopherDoc(resource.data));
+      allow list: if isValidPhilosopherDoc(resource.data);
+      allow create, update, delete: if false;
+    }
+
+    // Curated read-only works & PDF copyright catalog
+    match /philosopher_works/{workId} {
+      allow get: if isValidId(workId) && (resource == null || isValidWorkDoc(resource.data));
+      allow list: if isValidWorkDoc(resource.data);
+      allow create, update, delete: if false;
+    }
+
+    // Curated read-only grounded corpus passages for RAG
+    match /corpus_chunks/{chunkId} {
+      allow get: if isValidId(chunkId) && (resource == null || isValidChunkDoc(resource.data));
+      allow list: if isValidChunkDoc(resource.data);
+      allow create, update, delete: if false;
+    }
+
+    // Private member profile & preferences (Strict owner-only PII isolation, no list)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list, delete: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'themePreference', 'enrichedEdition', 'updatedAt']);
+    }
+  }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('agora-theme');
+          var memberUid = localStorage.getItem('agora-member-uid');
+          var isDark = Boolean(memberUid) && theme === 'dark';
+          var root = document.documentElement;
+          if (isDark) {
+            root.classList.add('dark');
+            root.style.backgroundColor = '#1B1B18';
+          } else {
+            root.classList.remove('dark');
+            root.style.backgroundColor = '#ECE6D4';
+          }
+          var lang = localStorage.getItem('agora-lang');
+          if (lang === 'en' || lang === 'el') {
+            root.lang = lang;
+          }
+        } catch (e) {}
+      })();
+      window.addEventListener(
+        'error',
+        function (event) {
+          if (
+            event &&
+            typeof event.filename === 'string' &&
+            event.filename.indexOf('chrome-extension://') === 0 &&
+            typeof event.message === 'string' &&
+            event.message.indexOf('Cannot set property fetch') !== -1
+          ) {
+            event.stopImmediatePropagation();
+            event.preventDefault();
+          }
+        },
+        true
+      );
+    </script>
+    <title>Ψηφιακή Αγορά — Αρχείο & Διάλογος Αρχαίων Ελλήνων Φιλοσόφων</title>
+    <meta
+      name="description"
+      content="Διαδραστικό Αρχείο & AI Πλατφόρμα Αρχαίων Ελλήνων Φιλοσόφων — Διάβασε τα σωζόμενα έργα και συνομίλησε με κάθε στοχαστή βάσει των αυθεντικών του κειμένων."
+    />
+    <meta property="og:title" content="Ψηφιακή Αγορά — Αρχαίοι Έλληνες Φιλόσοφοι" />
+    <meta
+      property="og:description"
+      content="Όλη η Αρχαία Ελληνική Σοφία στην τσέπη σου. Διάβασε τα κείμενα, κατέβασε ελεύθερες εκδόσεις και συνομίλησε με τους φιλοσόφους."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ECE6D4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Αγορά" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Roboto+Condensed:wght@700;800&family=Roboto+Slab:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

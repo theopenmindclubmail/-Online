@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="96" fill="#ECE6D4" />
+  <rect x="24" y="24" width="464" height="464" rx="76" stroke="#9D9D8C" stroke-width="6" />
+  <!-- Classical Ionic / Doric Pediment & Columns -->
+  <path d="M112 164L256 92L400 164H112Z" stroke="#8A5A3B" stroke-width="14" stroke-linejoin="round" fill="#F4EFE2" />
+  <rect x="128" y="176" width="256" height="18" rx="4" fill="#2B2A25" />
+  <rect x="148" y="206" width="28" height="164" rx="4" fill="#8A5A3B" />
+  <rect x="212" y="206" width="28" height="164" rx="4" fill="#2B2A25" />
+  <rect x="272" y="206" width="28" height="164" rx="4" fill="#2B2A25" />
+  <rect x="336" y="206" width="28" height="164" rx="4" fill="#8A5A3B" />
+  <rect x="116" y="382" width="280" height="18" rx="4" fill="#2B2A25" />
+  <rect x="96" y="408" width="320" height="16" rx="4" fill="#8A5A3B" />
+</svg>

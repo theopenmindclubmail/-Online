@@ -1,0 +1,221 @@
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {doc, getDoc, serverTimestamp, setDoc, updateDoc} from 'firebase/firestore/lite';
+import {createContext, useContext, useEffect, useState, type ReactNode} from 'react';
+import {auth, db} from './firebase';
+import {OperationType, handleFirestoreError} from './firestoreError';
+
+export type MemberThemePreference = 'light' | 'dark';
+
+interface AuthContextValue {
+  user: User | null;
+  authLoading: boolean;
+  authError: string | null;
+  themePreference: MemberThemePreference;
+  enrichedEdition: boolean;
+  signInWithGoogle: () => Promise<boolean>;
+  logout: () => Promise<void>;
+  setThemePreference: (theme: MemberThemePreference) => Promise<void>;
+  setEnrichedEdition: (enabled: boolean) => Promise<void>;
+  getIdToken: () => Promise<string | null>;
+  clearAuthError: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue>({
+  user: null,
+  authLoading: true,
+  authError: null,
+  themePreference: 'light',
+  enrichedEdition: false,
+  signInWithGoogle: async () => false,
+  logout: async () => {},
+  setThemePreference: async () => {},
+  setEnrichedEdition: async () => {},
+  getIdToken: async () => null,
+  clearAuthError: () => {},
+});
+
+const MEMBER_UID_STORAGE = 'agora-member-uid';
+const THEME_STORAGE = 'agora-theme';
+
+export function AuthProvider({children}: {children: ReactNode}) {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [themePreference, setThemePreferenceState] = useState<MemberThemePreference>('light');
+  const [enrichedEdition, setEnrichedEditionState] = useState<boolean>(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      if (!nextUser) {
+        setThemePreferenceState('light');
+        setEnrichedEditionState(false);
+        try {
+          localStorage.removeItem(MEMBER_UID_STORAGE);
+          localStorage.setItem(THEME_STORAGE, 'light');
+        } catch {
+          // Ignore storage error
+        }
+        setAuthLoading(false);
+        return;
+      }
+
+      try {
+        localStorage.setItem(MEMBER_UID_STORAGE, nextUser.uid);
+      } catch {
+        // Ignore storage error
+      }
+
+      const userRef = doc(db, 'users', nextUser.uid);
+      try {
+        const snap = await getDoc(userRef);
+        if (snap.exists()) {
+          const data = snap.data() as {
+            themePreference?: MemberThemePreference;
+            enrichedEdition?: boolean;
+          };
+          const resolvedTheme: MemberThemePreference =
+            data.themePreference === 'dark' ? 'dark' : 'light';
+          const resolvedEnriched = data.enrichedEdition !== false;
+          setThemePreferenceState(resolvedTheme);
+          setEnrichedEditionState(resolvedEnriched);
+          try {
+            localStorage.setItem(THEME_STORAGE, resolvedTheme);
+          } catch {
+            // Ignore storage error
+          }
+        } else {
+          // First sign-in: create private member profile in Firestore
+          const newProfile: Record<string, unknown> = {
+            uid: nextUser.uid,
+            themePreference: 'light',
+            enrichedEdition: true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          if (nextUser.email) newProfile.email = nextUser.email.slice(0, 256);
+          if (nextUser.displayName) {
+            newProfile.displayName = nextUser.displayName.slice(0, 160);
+          }
+          if (nextUser.photoURL) newProfile.photoURL = nextUser.photoURL.slice(0, 512);
+
+          await setDoc(userRef, newProfile);
+          setThemePreferenceState('light');
+          setEnrichedEditionState(true);
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.message.toLowerCase().includes('permission')) {
+          try {
+            handleFirestoreError(err, OperationType.GET, `users/${nextUser.uid}`);
+          } catch {
+            // Preserve session cleanly even if profile sync hits offline/rules edge
+          }
+        }
+        setEnrichedEditionState(true);
+      } finally {
+        setAuthLoading(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const signInWithGoogle = async (): Promise<boolean> => {
+    setAuthError(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({prompt: 'select_account'});
+      await signInWithPopup(auth, provider);
+      return true;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('popup-closed-by-user')) {
+        setAuthError('Το παράθυρο σύνδεσης έκλεισε πριν ολοκληρωθεί η δημιουργία προφίλ.');
+      } else if (msg.includes('popup-blocked')) {
+        setAuthError('Ο περιηγητής εμπόδισε το παράθυρο σύνδεσης. Επίτρεψε τα αναδυόμενα παράθυρα για αυτή τη σελίδα.');
+      } else {
+        setAuthError('Δεν κατέστη δυνατή η σύνδεση αυτή τη στιγμή. Δοκίμασε ξανά.');
+      }
+      return false;
+    }
+  };
+
+  const logout = async () => {
+    setAuthError(null);
+    await signOut(auth);
+  };
+
+  const setThemePreference = async (nextTheme: MemberThemePreference) => {
+    if (!user) return;
+    setThemePreferenceState(nextTheme);
+    try {
+      localStorage.setItem(THEME_STORAGE, nextTheme);
+    } catch {
+      // Ignore storage error
+    }
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        themePreference: nextTheme,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message.toLowerCase().includes('permission')) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+      }
+    }
+  };
+
+  const setEnrichedEdition = async (enabled: boolean) => {
+    if (!user) return;
+    setEnrichedEditionState(enabled);
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        enrichedEdition: enabled,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message.toLowerCase().includes('permission')) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+      }
+    }
+  };
+
+  const getIdToken = async (): Promise<string | null> => {
+    if (!auth.currentUser) return null;
+    try {
+      return await auth.currentUser.getIdToken();
+    } catch {
+      return null;
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        authLoading,
+        authError,
+        themePreference,
+        enrichedEdition,
+        signInWithGoogle,
+        logout,
+        setThemePreference,
+        setEnrichedEdition,
+        getIdToken,
+        clearAuthError: () => setAuthError(null),
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  return useContext(AuthContext);
+}

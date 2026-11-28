@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" fill="#ECE6D4" />
+  <!-- Safe zone 15% inset for maskable clipping -->
+  <path d="M148 188L256 132L364 188H148Z" stroke="#8A5A3B" stroke-width="12" stroke-linejoin="round" fill="#F4EFE2" />
+  <rect x="160" y="198" width="192" height="14" rx="3" fill="#2B2A25" />
+  <rect x="176" y="220" width="22" height="124" rx="3" fill="#8A5A3B" />
+  <rect x="224" y="220" width="22" height="124" rx="3" fill="#2B2A25" />
+  <rect x="266" y="220" width="22" height="124" rx="3" fill="#2B2A25" />
+  <rect x="314" y="220" width="22" height="124" rx="3" fill="#8A5A3B" />
+  <rect x="150" y="352" width="212" height="14" rx="3" fill="#2B2A25" />
+  <rect x="136" y="372" width="240" height="14" rx="3" fill="#8A5A3B" />
+</svg>
