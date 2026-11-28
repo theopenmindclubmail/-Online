@@ -6,7 +6,6 @@ import type {ExperienceType} from './ExperiencePopupModal';
 interface NavbarProps {
   currentView: 'home' | 'profile' | 'terms' | 'settings' | 'minoan' | ExperienceType;
   onNavigateHome: () => void;
-  onNavigateTerms: () => void;
   onNavigateSettings: () => void;
   onOpenExperiencePopup: (exp: ExperienceType) => void;
   onOpenQuickPhilosopher: () => void;
@@ -15,7 +14,6 @@ interface NavbarProps {
 export function Navbar({
   currentView,
   onNavigateHome,
-  onNavigateTerms,
   onNavigateSettings,
   onOpenExperiencePopup,
   onOpenQuickPhilosopher,
@@ -43,10 +41,10 @@ export function Navbar({
           className="inline-flex items-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8A5A3B] rounded-md"
         >
           <img
-            src="/assets/aistudio/Bildschirmfoto_2026-11-28_um_02.54.14_884bbd7a.png"
+            src="/assets/logo-agora.png"
             alt={t('Ψηφιακή Αγορά', 'Digital Agora')}
             referrerPolicy="no-referrer"
-            className="h-7 sm:h-8 w-auto max-w-[180px] sm:max-w-[220px] object-contain mix-blend-multiply dark:invert dark:mix-blend-screen select-none"
+            className="h-5 sm:h-6 w-auto max-w-[210px] sm:max-w-[245px] object-contain dark:invert dark:brightness-95 select-none"
           />
         </a>
 
@@ -113,20 +111,6 @@ export function Navbar({
           >
             Unlock the City
           </button>
-          <a
-            href="/terms"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigateTerms();
-            }}
-            className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-              currentView === 'terms'
-                ? 'border-[#8A5A3B] dark:border-[#C59B6D] text-[#2B2A25] dark:text-[#ECE6D4]'
-                : 'border-transparent hover:text-[#2B2A25] dark:hover:text-[#ECE6D4]'
-            }`}
-          >
-            {t('Όροι & Προϋποθέσεις', 'Terms & Conditions')}
-          </a>
           <a
             href="/settings"
             onClick={(e) => {
@@ -214,17 +198,6 @@ export function Navbar({
             >
               {t('Κυνήγι Θησαυρού – Unlock the City', 'Treasure Hunt – Unlock the City')}
             </button>
-            <a
-              href="/terms"
-              onClick={(e) => {
-                e.preventDefault();
-                setMobileOpen(false);
-                onNavigateTerms();
-              }}
-              className="w-full text-left px-3 py-3 min-h-[44px] rounded-lg font-medium text-base text-[#2B2A25] dark:text-[#ECE6D4] hover:bg-[#ECE6D4] dark:hover:bg-[#1B1B18] transition-colors flex items-center"
-            >
-              {t('Όροι & Προϋποθέσεις', 'Terms & Conditions')}
-            </a>
             <a
               href="/settings"
               onClick={(e) => {

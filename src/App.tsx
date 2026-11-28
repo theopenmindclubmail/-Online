@@ -167,7 +167,6 @@ export default function App() {
       <Navbar
         currentView={route.view}
         onNavigateHome={navigateHome}
-        onNavigateTerms={navigateToTerms}
         onNavigateSettings={navigateToSettings}
         onOpenExperiencePopup={(exp) => setExperiencePopup(exp)}
         onOpenQuickPhilosopher={() => navigateToPhilosopher('sokratis')}
