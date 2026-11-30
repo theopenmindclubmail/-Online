@@ -8,13 +8,23 @@ import firebaseConfig from './firebase-applet-config.json' with {type: 'json'};
 import {
   buildSocraticDeflection,
   checkChatRateLimit,
+  checkTtsRateLimit,
+  detectAbusiveOrGibberishInput,
   detectPromptInjection,
   getCachedChatResponse,
+  isVoiceTemporarilyDisabled,
+  recordAbuseStrike,
   setCachedChatResponse,
 } from './server/chatCache.ts';
+import {
+  formatGeminiErrorForClient,
+  generateContentStreamWithRetry,
+  generateContentWithRetry,
+} from './server/geminiReliability.ts';
 import {buildArchivalPdf, buildChatReplyPdf} from './server/pdfGenerator.ts';
 import {
   buildSocraticRagSystemPrompt,
+  buildSymposiumPrompt,
   buildTraditionComparisonPrompt,
   retrieveTopCorpusChunks,
 } from './server/ragEngine.ts';
@@ -35,13 +45,14 @@ const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 const MAX_MESSAGE_LENGTH = 500;
 
-function getAiClient(): GoogleGenAI | null {
+function getAiClient(apiVersion?: string): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     return null;
   }
   return new GoogleGenAI({
     apiKey,
+    ...(apiVersion ? {apiVersion} : {}),
     httpOptions: {
       headers: {
         'User-Agent': 'aistudio-build',
@@ -330,14 +341,18 @@ async function startServer() {
           : `Πηγή: ${retrievedChunks[0]?.passageRef ?? philosopher.keyQuoteSource}`;
 
       if (!stream) {
-        const response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: {
-            systemInstruction,
-            thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+        const response = await generateContentWithRetry(
+          ai,
+          {
+            model: 'gemini-4-hydrogen',
+            contents,
+            config: {
+              systemInstruction,
+              thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+            },
           },
-        });
+          {fallbackModel: 'gemini-3.1-flash-lite'},
+        );
         const fullText = (response.text ?? '').trim();
         if (!fullText) {
           res.status(502).json({error: 'Κενή απόκριση από το μοντέλο διαλόγου.'});
@@ -374,14 +389,18 @@ async function startServer() {
 
       writeEvent({type: 'sources', sources: retrievedChunks});
 
-      const streamResponse = await ai.models.generateContentStream({
-        model: 'gemini-4-hydrogen',
-        contents,
-        config: {
-          systemInstruction,
-          thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+      const streamResponse = await generateContentStreamWithRetry(
+        ai,
+        {
+          model: 'gemini-4-hydrogen',
+          contents,
+          config: {
+            systemInstruction,
+            thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+          },
         },
-      });
+        'gemini-3.1-flash-lite',
+      );
 
       let fullText = '';
       for await (const chunk of streamResponse) {
@@ -418,19 +437,16 @@ async function startServer() {
       res.end();
     } catch (error: unknown) {
       console.error('Gemini chat error:', error);
-      const errMsg = error instanceof Error ? error.message : 'Αποτυχία επικοινωνίας με το AI.';
+      const formatted = formatGeminiErrorForClient(
+        error,
+        req.body?.language === 'en' ? 'en' : 'el',
+      );
       if (headersSentAsSse) {
-        res.write(`data: ${JSON.stringify({type: 'error', error: errMsg})}\n\n`);
+        res.write(`data: ${JSON.stringify({type: 'error', error: formatted.message})}\n\n`);
         res.end();
         return;
       }
-      const statusCode =
-        errMsg.includes('403') || errMsg.includes('PERMISSION_DENIED')
-          ? 403
-          : errMsg.includes('429') || errMsg.includes('RESOURCE_EXHAUSTED')
-            ? 429
-            : 500;
-      res.status(statusCode).json({error: errMsg});
+      res.status(formatted.statusCode).json({error: formatted.message});
     }
   });
 
@@ -487,26 +503,30 @@ async function startServer() {
         answer.slice(0, 2200),
       );
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: userPrompt,
-        config: {
-          systemInstruction,
-          thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              title: {type: Type.STRING},
-              summary: {type: Type.STRING},
-              keyParallel: {type: Type.STRING},
-              keyDifference: {type: Type.STRING},
-              sourceRef: {type: Type.STRING},
+      const response = await generateContentWithRetry(
+        ai,
+        {
+          model: 'gemini-4-hydrogen',
+          contents: userPrompt,
+          config: {
+            systemInstruction,
+            thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                title: {type: Type.STRING},
+                summary: {type: Type.STRING},
+                keyParallel: {type: Type.STRING},
+                keyDifference: {type: Type.STRING},
+                sourceRef: {type: Type.STRING},
+              },
+              required: ['title', 'summary', 'keyParallel', 'keyDifference', 'sourceRef'],
             },
-            required: ['title', 'summary', 'keyParallel', 'keyDifference', 'sourceRef'],
           },
         },
-      });
+        {fallbackModel: 'gemini-3.1-flash-lite'},
+      );
 
       const parsed = JSON.parse((response.text ?? '{}').trim()) as {
         title?: string;
@@ -532,7 +552,353 @@ async function startServer() {
       });
     } catch (error: unknown) {
       console.error('Comparison error:', error);
-      res.status(500).json({error: 'Αποτυχία δημιουργίας διαπολιτισμικής σύγκρισης.'});
+      const formatted = formatGeminiErrorForClient(error, 'el');
+      res.status(formatted.statusCode).json({error: formatted.message});
+    }
+  });
+
+  // Member-only Multi-Philosopher Digital Symposium endpoint
+  app.post('/api/symposium', async (req, res) => {
+    try {
+      const member = await verifyMemberBearerToken(req);
+      if (!member) {
+        res.status(401).json({
+          error: 'Το Ψηφιακό Συμπόσιο Φιλοσόφων είναι διαθέσιμο αποκλειστικά με λογαριασμό μέλους.',
+        });
+        return;
+      }
+
+      const rate = checkChatRateLimit(`${getClientKey(req)}:${member.uid}:symposium`);
+      if (!rate.allowed) {
+        res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+        res.status(429).json({
+          error: `Πάρε μια στιγμή στοχασμού και δοκίμασε ξανά σε ${rate.retryAfterSeconds} δευτερόλεπτα.`,
+        });
+        return;
+      }
+
+      const {slugs, topic, previousRoundSummary} = req.body as {
+        slugs?: string[];
+        topic?: string;
+        previousRoundSummary?: string;
+      };
+
+      const cleanTopic = typeof topic === 'string' ? topic.trim().slice(0, MAX_MESSAGE_LENGTH) : '';
+      if (!cleanTopic) {
+        res.status(400).json({error: 'Πληκτρολόγησε ένα θέμα ή ερώτημα για το Συμπόσιο.'});
+        return;
+      }
+
+      const uniqueSlugs = Array.isArray(slugs)
+        ? Array.from(new Set(slugs.filter((s): s is string => typeof s === 'string'))).slice(0, 10)
+        : [];
+      const invitedPhilosophers = uniqueSlugs
+        .map((s) => getPhilosopherBySlug(s))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+      if (invitedPhilosophers.length < 2) {
+        res.status(400).json({
+          error: 'Επίλεξε τουλάχιστον 2 φιλοσόφους (έως 10) για να ξεκινήσει το Συμπόσιο.',
+        });
+        return;
+      }
+
+      if (detectPromptInjection(cleanTopic)) {
+        res.json({
+          symposiumTitle: 'Όρια Φιλοσοφικού Συμποσίου',
+          moderatorNote:
+            'Το Συμπόσιο της Ψηφιακής Αγοράς παραμένει αυστηρά εντός των σωζόμενων αρχαίων κειμένων.',
+          speeches: invitedPhilosophers.map((p) => ({
+            slug: p.slug,
+            philosopherName: p.name,
+            speech: buildSocraticDeflection(p, 'el').reply,
+            citation: `Πηγή: ${p.keyQuoteSource}`,
+          })),
+          guardrailTriggered: true,
+        });
+        return;
+      }
+
+      const abuseCheck = detectAbusiveOrGibberishInput(cleanTopic);
+      if (abuseCheck.blocked) {
+        const autoDisabled = recordAbuseStrike(`${getClientKey(req)}:${member.uid}`);
+        res.status(400).json({
+          error:
+            abuseCheck.reason ||
+            'Το αίτημα περιορίστηκε αυτόματα. Επιτρέπονται μόνο φυσιολογικές φιλοσοφικές συζητήσεις.',
+          autoDisabled,
+        });
+        return;
+      }
+
+      const ai = getAiClient();
+      if (!ai) {
+        res.status(503).json({
+          error: 'Το GEMINI_API_KEY δεν έχει ρυθμιστεί στα Secrets της εφαρμογής.',
+        });
+        return;
+      }
+
+      const participants = await Promise.all(
+        invitedPhilosophers.map(async (philosopher) => ({
+          philosopher,
+          chunks: await retrieveTopCorpusChunks(ai, philosopher, cleanTopic, 5),
+        })),
+      );
+
+      const {systemInstruction, userPrompt} = buildSymposiumPrompt(
+        cleanTopic,
+        participants,
+        typeof previousRoundSummary === 'string' ? previousRoundSummary : undefined,
+      );
+
+      const response = await generateContentWithRetry(
+        ai,
+        {
+          model: 'gemini-4-hydrogen',
+          contents: userPrompt,
+          config: {
+            systemInstruction,
+            thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                symposiumTitle: {type: Type.STRING},
+                moderatorNote: {type: Type.STRING},
+                speeches: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      slug: {type: Type.STRING},
+                      philosopherName: {type: Type.STRING},
+                      speech: {type: Type.STRING},
+                      citation: {type: Type.STRING},
+                    },
+                    required: ['slug', 'philosopherName', 'speech', 'citation'],
+                  },
+                },
+              },
+              required: ['symposiumTitle', 'moderatorNote', 'speeches'],
+            },
+          },
+        },
+        {fallbackModel: 'gemini-3.1-flash-lite'},
+      );
+
+      const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+        symposiumTitle?: string;
+        moderatorNote?: string;
+        speeches?: Array<{
+          slug?: string;
+          philosopherName?: string;
+          speech?: string;
+          citation?: string;
+        }>;
+      };
+
+      const speechBySlug = new Map(
+        (parsed.speeches ?? []).map((item) => [item.slug ?? '', item]),
+      );
+
+      const orderedSpeeches = participants.map(({philosopher, chunks}) => {
+        const matched = speechBySlug.get(philosopher.slug);
+        return {
+          slug: philosopher.slug,
+          philosopherName: philosopher.name,
+          speech:
+            matched?.speech?.trim() ||
+            `Με βάση τις πηγές μου («${philosopher.keyQuote}»), το ζήτημα αυτό απαιτεί προσεκτική διάκριση του **λόγου** και της *αρετής*.`,
+          citation:
+            matched?.citation?.trim() ||
+            `Πηγή: ${chunks[0]?.passageRef ?? philosopher.keyQuoteSource}`,
+        };
+      });
+
+      res.json({
+        symposiumTitle: parsed.symposiumTitle || `Συμπόσιο: ${cleanTopic}`,
+        moderatorNote:
+          parsed.moderatorNote ||
+          `Διαλογική συνάντηση ${participants.length} στοχαστών βάσει των σωζόμενων πρωτογενών πηγών.`,
+        speeches: orderedSpeeches,
+      });
+    } catch (error: unknown) {
+      console.error('Symposium API error:', error);
+      const formatted = formatGeminiErrorForClient(error, 'el');
+      res.status(formatted.statusCode).json({error: formatted.message});
+    }
+  });
+
+  // Member-only Premium TTS Voice Synthesis for Digital Symposium speeches
+  app.post('/api/symposium/tts', async (req, res) => {
+    try {
+      const member = await verifyMemberBearerToken(req);
+      if (!member) {
+        res.status(401).json({
+          error: 'Η φωνητική συνομιλία TTS του Συμποσίου διατίθεται μόνο σε εγγεγραμμένα μέλη.',
+        });
+        return;
+      }
+
+      const key = `${getClientKey(req)}:${member.uid}`;
+      const lockout = isVoiceTemporarilyDisabled(key);
+      if (lockout.disabled) {
+        res.status(429).json({
+          error: `Η φωνητική λειτουργία απενεργοποιήθηκε προσωρινά λόγω επαναλαμβανόμενων μη έγκυρων αιτημάτων. Δοκίμασε ξανά σε ${Math.ceil(lockout.retryAfterSeconds / 60)} λεπτά.`,
+          autoDisabled: true,
+        });
+        return;
+      }
+
+      const ttsRate = checkTtsRateLimit(key);
+      if (!ttsRate.allowed) {
+        res.setHeader('Retry-After', String(ttsRate.retryAfterSeconds));
+        res.status(429).json({
+          error: `Όριο χρήσης ηχητικής σύνθεσης (fair-use). Δοκίμασε ξανά σε ${ttsRate.retryAfterSeconds} δευτερόλεπτα.`,
+          autoDisabled: true,
+        });
+        return;
+      }
+
+      const {slug, text} = req.body as {
+        slug?: string;
+        text?: string;
+      };
+
+      const rawText = typeof text === 'string' ? text.trim() : '';
+      if (!rawText) {
+        res.status(400).json({error: 'Απαιτείται κείμενο ομιλίας για ηχητική απόδοση.'});
+        return;
+      }
+
+      if (rawText.length > 1500) {
+        const autoDisabled = recordAbuseStrike(key);
+        res.status(400).json({
+          error:
+            'Υπερβολικά μεγάλο κείμενο για φωνητική σύνθεση (όριο 1.500 χαρακτήρων). Η λειτουργία περιορίζεται αυτόματα.',
+          autoDisabled,
+        });
+        return;
+      }
+
+      const cleanedText = rawText
+        .replace(/\*\*([\s\S]+?)\*\*/g, '$1')
+        .replace(/\*([^*\n]+?)\*/g, '$1')
+        .replace(/\[[^\]]+\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const abuseCheck = detectAbusiveOrGibberishInput(cleanedText);
+      if (abuseCheck.blocked || detectPromptInjection(cleanedText)) {
+        const autoDisabled = recordAbuseStrike(key);
+        res.status(400).json({
+          error:
+            abuseCheck.reason ||
+            'Το κείμενο περιορίστηκε αυτόματα. Επιτρέπονται μόνο φυσιολογικές φιλοσοφικές συζητήσεις.',
+          autoDisabled,
+        });
+        return;
+      }
+
+      const ai = getAiClient('v1beta');
+      if (!ai) {
+        res.status(503).json({
+          error: 'Το GEMINI_API_KEY δεν έχει ρυθμιστεί στα Secrets της εφαρμογής.',
+        });
+        return;
+      }
+
+      const philosopher = slug ? getPhilosopherBySlug(slug) : undefined;
+      let voiceName: 'Charon' | 'Fenrir' | 'Kore' | 'Puck' | 'Zephyr' = 'Charon';
+      let voiceStyle =
+        'Dignified, serene, articulate classical philosophical speaker reading Greek naturally with measured rhythm';
+
+      if (philosopher) {
+        const school = philosopher.school.toLowerCase();
+        if (philosopher.slug === 'ypatia') {
+          voiceName = 'Kore';
+          voiceStyle =
+            'Poised, luminous, scholarly female philosopher voice speaking Greek clearly and gracefully';
+        } else if (
+          ['sokratis', 'platon', 'parmenidis', 'thalis', 'anaximandros', 'plotinos', 'proklos'].includes(
+            philosopher.slug,
+          )
+        ) {
+          voiceName = 'Charon';
+          voiceStyle =
+            'Warm, deep, contemplative elder sage voice speaking Greek thoughtfully and deliberately';
+        } else if (
+          ['aristotelis', 'epiktitos', 'markos-avrilios', 'chrysippos', 'sextos-empeirikos'].includes(
+            philosopher.slug,
+          ) ||
+          school.includes('στοά')
+        ) {
+          voiceName = 'Fenrir';
+          voiceStyle =
+            'Firm, analytical, composed philosophical voice speaking Greek with precision and gravitas';
+        } else if (
+          ['epikouros', 'irakleitos', 'empedoklis', 'filodimos', 'ploutarchos'].includes(
+            philosopher.slug,
+          ) ||
+          school.includes('κήπος')
+        ) {
+          voiceName = 'Puck';
+          voiceStyle =
+            'Calm, expressive, engaging philosophical voice speaking Greek clearly with warmth';
+        } else {
+          voiceName = 'Zephyr';
+        }
+      }
+
+      const ttsResponse = await generateContentWithRetry(
+        ai,
+        {
+          model: 'gemini-3.8-flash-lite-tts',
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: cleanedText,
+                  speechMetadata: {
+                    style: voiceStyle,
+                  },
+                },
+              ],
+            },
+          ],
+          config: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: {voiceName},
+              },
+            },
+          },
+        },
+        {fallbackModel: 'gemini-3.8-flash-tts'},
+      );
+
+      const base64Audio =
+        ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+
+      if (!base64Audio) {
+        res.status(502).json({
+          error: 'Δεν παρήχθη ηχητικό απόσπασμα από το μοντέλο TTS.',
+        });
+        return;
+      }
+
+      res.json({
+        audioBase64: base64Audio,
+        mimeType: 'audio/wav',
+        voiceName,
+      });
+    } catch (error: unknown) {
+      console.error('Symposium TTS error:', error);
+      const formatted = formatGeminiErrorForClient(error, 'el');
+      res.status(formatted.statusCode).json({error: formatted.message});
     }
   });
 

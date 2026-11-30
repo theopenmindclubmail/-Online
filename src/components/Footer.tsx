@@ -3,6 +3,7 @@ import {useRef, useState} from 'react';
 import {useFocusTrap} from '../hooks/useFocusTrap';
 import {usePWAInstall} from '../hooks/usePWAInstall';
 import {useLanguage} from '../lib/i18n';
+import {PrimarySourcesModal} from './PrimarySourcesModal';
 
 interface FooterProps {
   onOpenCopyrightNotice: () => void;
@@ -16,6 +17,7 @@ export function Footer({
   const {t} = useLanguage();
   const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const [showSourcesModal, setShowSourcesModal] = useState(false);
   const iosModalRef = useRef<HTMLDivElement>(null);
 
   useFocusTrap(showIOSGuide, iosModalRef, () => setShowIOSGuide(false));
@@ -24,10 +26,13 @@ export function Footer({
     <footer className="mt-16 border-t border-[#9D9D8C]/45 dark:border-[#6E6E60]/50 bg-[#ECE6D4] dark:bg-[#1B1B18] text-[#5C5C50] dark:text-[#B5B2A2]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-20">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-8">
-          <div className="max-w-xl space-y-2">
-            <p className="font-display text-xl font-bold text-[#2B2A25] dark:text-[#ECE6D4]">
-              {t('Ψηφιακή Αγορά', 'Digital Agora')}
-            </p>
+          <div className="max-w-xl space-y-3">
+            <img
+              src="/assets/logo-agora.png"
+              alt={t('Ψηφιακή Αγορά', 'Digital Agora')}
+              referrerPolicy="no-referrer"
+              className="h-5 sm:h-6 w-auto max-w-[210px] sm:max-w-[245px] object-contain dark:invert dark:brightness-95 select-none"
+            />
             <p className="text-sm leading-relaxed">
               {t(
                 'Ανοιχτό αρχείο αρχαίων ελληνικών φιλοσοφικών κειμένων και διαλογικής μελέτης. Διατίθενται προς λήψη μόνο έργα κοινής χρήσης (Public Domain / Creative Commons), ενώ κάθε AI διάλογος στηρίζεται αποκλειστικά στα σωζόμενα κείμενα και αρχαίες μαρτυρίες.',
@@ -82,14 +87,25 @@ export function Footer({
 
         {/* Bottom provenance line */}
         <div className="mt-8 pt-6 border-t border-[#9D9D8C]/30 dark:border-[#6E6E60]/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-          <p>
-            {t(
-              'Διαχρονικό Μουσείο Σκέψης · Πρωτογενείς Πηγές: Diels-Kranz, SVF, CAG, OCT & Πάπυροι',
-              'Living Museum of Thought · Primary Sources: Diels-Kranz, SVF, CAG, OCT & Papyri',
-            )}
+          <p className="leading-relaxed">
+            <span>
+              ΑΙ Chats - Συνομιλίες με αυθεντικά αρχεία της Αρχαίας Ελληνικής Γραμματείας | Πρωτογενείς Πηγές:{' '}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowSourcesModal(true)}
+              className="font-semibold text-[#8A5A3B] dark:text-[#C59B6D] underline underline-offset-4 hover:text-[#2B2A25] dark:hover:text-[#ECE6D4] transition-colors cursor-pointer"
+            >
+              Diels-Kranz, SVF, CAG, OCT &amp; Πάπυροι
+            </button>
           </p>
         </div>
       </div>
+
+      <PrimarySourcesModal
+        isOpen={showSourcesModal}
+        onClose={() => setShowSourcesModal(false)}
+      />
 
       {showIOSGuide && (
         <div

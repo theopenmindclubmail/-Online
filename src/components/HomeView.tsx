@@ -107,22 +107,30 @@ export function HomeView({
             <div className="lg:col-span-7 space-y-5">
               <p className="text-xs sm:text-sm font-serif-slab font-medium tracking-wide text-[#8A5A3B] dark:text-[#C59B6D]">
                 {t(
-                  `Διαδραστικό Αρχείο · ${PHILOSOPHERS.length} Αρχαίοι Έλληνες Στοχαστές`,
-                  `Interactive Archive · ${PHILOSOPHERS.length} Ancient Greek Thinkers`,
+                  `Διάδραση Αρχείου ${PHILOSOPHERS.length} Αρχαίων Στοχαστών με Τεχνητή Νοημοσύνη`,
+                  `AI Interaction with the Archive of ${PHILOSOPHERS.length} Ancient Thinkers`,
                 )}
               </p>
               <h1 className="font-display font-extrabold text-[clamp(2.2rem,5vw,3.8rem)] leading-[1.06] tracking-tight text-balance text-[#2B2A25] dark:text-[#ECE6D4]">
                 {t(
-                  'Όλη η Αρχαία Ελληνική Σοφία στην Τσέπη σου.',
-                  'All Ancient Greek Wisdom in Your Pocket.',
+                  'Όλη η Αρχαία Ελληνική Σοφία στο Χέρι σου',
+                  'All Ancient Greek Wisdom in Your Hand.',
                 )}
               </h1>
-              <p className="font-serif-slab text-[clamp(1.1rem,2vw,1.45rem)] text-[#5C5C50] dark:text-[#B5B2A2] max-w-2xl leading-relaxed">
-                {t(
-                  'Διάβασε τα σωζόμενα κείμενα, κατέβασε ελεύθερες εκδόσεις και συνομίλησε με κάθε φιλόσοφο βάσει του αυθεντικού του έργου.',
-                  'Read surviving works, download Public Domain editions, and dialogue with each philosopher grounded strictly in their authentic corpus.',
-                )}
-              </p>
+              <div className="space-y-2 max-w-2xl">
+                <p className="font-serif-slab text-[clamp(1.05rem,1.9vw,1.35rem)] text-[#5C5C50] dark:text-[#B5B2A2] leading-relaxed">
+                  {t(
+                    'Όλα τα σωζόμενα κείμενα σε ένα μέρος για κατέβασμα ελεύθερων εκδόσεων και ζωντανή συνομιλία μέσω τεχνητής νοημοσύνης με κάθε φιλόσοφο βάση του αυθεντικού του έργου.',
+                    'All surviving texts in one place for downloading open editions and live AI dialogue with each philosopher grounded in their authentic work.',
+                  )}
+                </p>
+                <p className="text-sm sm:text-base text-[#5C5C50] dark:text-[#B5B2A2] leading-relaxed">
+                  {t(
+                    'Και για ψυχαγωγία: επιλογή δημιουργίας και κάλεσμα ψηφιακού συμποσίου με προσωπική επιλογή φιλοσόφων, πάντα με βάση του αυθεντικού τους έργου.',
+                    'And for recreation: create and convene a digital symposium with your personal selection of philosophers, always grounded in their authentic corpus.',
+                  )}
+                </p>
+              </div>
 
               {/* Direct Search Bar */}
               <div className="pt-2 max-w-2xl">

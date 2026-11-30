@@ -39,7 +39,7 @@ function upsertJsonLd(payload: Record<string, unknown>) {
 }
 
 export function applyRouteSeoMetadata(options: {
-  view: 'home' | 'profile' | 'games' | 'questions' | 'quiz' | 'city' | 'terms' | 'settings' | 'minoan';
+  view: 'home' | 'profile' | 'games' | 'questions' | 'quiz' | 'city' | 'terms' | 'settings' | 'minoan' | 'symposium';
   philosopher?: Philosopher | null;
   lang: AppLanguage;
 }) {
@@ -112,12 +112,12 @@ export function applyRouteSeoMetadata(options: {
     {titleEl: string; titleEn: string; descEl: string; descEn: string}
   > = {
     home: {
-      titleEl: 'Ψηφιακή Αγορά — Αρχείο & Διάλογος Αρχαίων Ελλήνων Φιλοσόφων',
+      titleEl: 'Ψηφιακή Αγορά — Όλη η Αρχαία Ελληνική Σοφία στο Χέρι σου',
       titleEn: 'Digital Agora — Ancient Greek Philosophers Archive & AI',
       descEl:
-        'Διαδραστικό Αρχείο & AI Πλατφόρμα 68 Αρχαίων Ελλήνων Φιλοσόφων. Διάβασε τα σωζόμενα έργα και συνομίλησε βάσει αυθεντικών κειμένων.',
+        'Διάδραση Αρχείου 68 Αρχαίων Στοχαστών με Τεχνητή Νοημοσύνη. Όλα τα σωζόμενα κείμενα σε ένα μέρος και ζωντανή συνομιλία βάσει αυθεντικών έργων.',
       descEn:
-        'Interactive archive of 68 Ancient Greek philosophers. Read surviving works, download open editions, and dialogue grounded in primary sources.',
+        'AI interaction with the archive of 68 Ancient Greek philosophers. Read surviving works, download open editions, and dialogue grounded in primary sources.',
     },
     games: {
       titleEl: 'Φιλοσοφικά Παιχνίδια — Ψηφιακή Αγορά',
@@ -174,6 +174,14 @@ export function applyRouteSeoMetadata(options: {
         'Διαδραστική έκθεση μελών με εικόνες και κείμενα για την Κνωσό, τη Θαλασσοκρατία, τις τοιχογραφίες, τα Ταυροκαθάψια και τον Δίσκο της Φαιστού.',
       descEn:
         'Member-exclusive interactive visual exhibition on Knossos, Minoan Thalassocracy, frescoes, Bull-Leaping, and the Phaistos Disc.',
+    },
+    symposium: {
+      titleEl: 'Ψηφιακό Συμπόσιο Φιλοσόφων — Ψηφιακή Αγορά',
+      titleEn: 'Digital Symposium of Philosophers — Digital Agora',
+      descEl:
+        'Κάλεσε 3 έως 10 αρχαίους φιλοσόφους με mindmap επιλογή ή θεματικά πρότυπα σε ζωντανό πολυφωνικό διάλογο βάσει των αυθεντικών τους έργων.',
+      descEn:
+        'Convene 3 to 10 ancient Greek philosophers via mindmap selection or curated templates for a multi-voice AI dialogue grounded in authentic works.',
     },
   };
 

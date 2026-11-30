@@ -202,3 +202,145 @@ export function buildSocraticDeflection(
     citation: `Πηγή: ${source}`,
   };
 }
+
+// --- Gibberish / Overload Protection & TTS Usage Limiting ---
+const ttsBuckets = new Map<string, RateBucket>();
+const abuseStrikes = new Map<string, {count: number; lockedUntil: number}>();
+
+const TTS_MAX_PER_MINUTE = 15;
+const TTS_MAX_PER_HOUR = 80;
+const ABUSE_LOCK_MS = 15 * 60 * 1000; // 15-minute auto-disable on repeated abuse
+
+export function detectAbusiveOrGibberishInput(text: string): {
+  blocked: boolean;
+  reason?: string;
+} {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return {blocked: true, reason: 'Το κείμενο είναι κενό.'};
+  }
+
+  // 1. Excessive repeated characters (e.g. "ααααααα", "aaaaaa", "11111111")
+  if (/(.)\1{7,}/u.test(trimmed)) {
+    return {
+      blocked: true,
+      reason:
+        'Εντοπίστηκε επαναλαμβανόμενη ακολουθία χαρακτήρων χωρίς νόημα. Επιτρέπονται μόνο φυσιολογικές φιλοσοφικές συζητήσεις και επιχειρήματα.',
+    };
+  }
+
+  // 2. Excessively long unbroken word/token (keyboard mash / payload flooding)
+  const tokens = trimmed.split(/\s+/);
+  if (tokens.some((tok) => tok.length >= 42)) {
+    return {
+      blocked: true,
+      reason:
+        'Εντοπίστηκε υπερμεγέθης ασύντακτη ακολουθία χωρίς κενά. Παρακαλούμε διατύπωσε καθαρό λόγο και επιχειρήματα.',
+    };
+  }
+
+  // 3. Repeated identical word spam (e.g. 6+ consecutive or dominant identical words)
+  if (tokens.length >= 8) {
+    const counts = new Map<string, number>();
+    for (const tok of tokens) {
+      const norm = normalizeForCache(tok);
+      if (!norm) continue;
+      counts.set(norm, (counts.get(norm) ?? 0) + 1);
+    }
+    const maxFreq = Math.max(0, ...counts.values());
+    if (maxFreq >= 6 && maxFreq / tokens.length > 0.55) {
+      return {
+        blocked: true,
+        reason:
+          'Εντοπίστηκε επαναληπτικό κείμενο χωρίς διαλογικό περιεχόμενο. Η λειτουργία περιορίζεται αυτόματα.',
+      };
+    }
+  }
+
+  // 4. High noise/symbol ratio vs natural language letters
+  const letterMatches = trimmed.match(/[a-zA-Zα-ωΑ-ΩάέήίόύώΐΰϊϋΆΈΉΊΌΎΏ]/g) ?? [];
+  if (trimmed.length >= 20 && letterMatches.length / trimmed.length < 0.45) {
+    return {
+      blocked: true,
+      reason:
+        'Το κείμενο περιέχει υπερβολικά σύμβολα ή χαρακτήρες χωρίς φιλοσοφικό λόγο και απορρίφθηκε για προστασία του συστήματος.',
+    };
+  }
+
+  // 5. Vowel density sanity check on long natural text (detects random consonant mashes)
+  if (letterMatches.length >= 25) {
+    const vowelMatches =
+      trimmed.match(/[aeiouyAEIOUYαεηιουωάέήίόύώΐΰϊϋΑΕΗΙΟΥΩΆΈΉΊΌΎΏ]/g) ?? [];
+    const vowelRatio = vowelMatches.length / letterMatches.length;
+    if (vowelRatio < 0.14 || vowelRatio > 0.88) {
+      return {
+        blocked: true,
+        reason:
+          'Το κείμενο δεν αναγνωρίζεται ως φυσική διατύπωση λόγου. Επιτρέπονται μόνο κανονικές συζητήσεις και ελεύθερη ανάπτυξη επιχειρημάτων.',
+      };
+    }
+  }
+
+  return {blocked: false};
+}
+
+export function isVoiceTemporarilyDisabled(clientKey: string): {
+  disabled: boolean;
+  retryAfterSeconds: number;
+} {
+  const rec = abuseStrikes.get(clientKey);
+  if (!rec) return {disabled: false, retryAfterSeconds: 0};
+  const now = Date.now();
+  if (rec.lockedUntil > now) {
+    return {
+      disabled: true,
+      retryAfterSeconds: Math.max(1, Math.ceil((rec.lockedUntil - now) / 1000)),
+    };
+  }
+  if (rec.lockedUntil !== 0 && rec.lockedUntil <= now) {
+    abuseStrikes.delete(clientKey);
+  }
+  return {disabled: false, retryAfterSeconds: 0};
+}
+
+export function recordAbuseStrike(clientKey: string): boolean {
+  const now = Date.now();
+  const prev = abuseStrikes.get(clientKey) ?? {count: 0, lockedUntil: 0};
+  const nextCount = prev.count + 1;
+  const lockedUntil = nextCount >= 2 ? now + ABUSE_LOCK_MS : 0;
+  abuseStrikes.set(clientKey, {count: nextCount, lockedUntil});
+  return lockedUntil > now;
+}
+
+export function checkTtsRateLimit(clientKey: string): {
+  allowed: boolean;
+  retryAfterSeconds: number;
+} {
+  const now = Date.now();
+  const existing = ttsBuckets.get(clientKey) ?? {timestamps: []};
+  const recentHour = existing.timestamps.filter((t) => now - t < HOUR_WINDOW_MS);
+  const recentMinute = recentHour.filter((t) => now - t < MINUTE_WINDOW_MS);
+
+  if (recentMinute.length >= TTS_MAX_PER_MINUTE) {
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((MINUTE_WINDOW_MS - (now - recentMinute[0])) / 1000),
+    );
+    ttsBuckets.set(clientKey, {timestamps: recentHour});
+    return {allowed: false, retryAfterSeconds};
+  }
+
+  if (recentHour.length >= TTS_MAX_PER_HOUR) {
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((HOUR_WINDOW_MS - (now - recentHour[0])) / 1000),
+    );
+    ttsBuckets.set(clientKey, {timestamps: recentHour});
+    return {allowed: false, retryAfterSeconds};
+  }
+
+  recentHour.push(now);
+  ttsBuckets.set(clientKey, {timestamps: recentHour});
+  return {allowed: true, retryAfterSeconds: 0};
+}
+

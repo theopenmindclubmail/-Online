@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
+  Code2,
   Compass,
   FileDown,
   Image as ImageIcon,
@@ -11,19 +13,24 @@ import {
   Sparkles,
   Sun,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import {useState} from 'react';
 import {useAuth} from '../lib/auth';
+import {MasterPromptsModal} from './MasterPromptsModal';
+import {SymposiumExplainerModal} from './SymposiumExplainerModal';
 
 interface SettingsViewProps {
   onNavigateHome: () => void;
   onNavigateMinoanJourney: () => void;
+  onNavigateSymposium: () => void;
 }
 
 export function SettingsView({
   onNavigateHome,
   onNavigateMinoanJourney,
+  onNavigateSymposium,
 }: SettingsViewProps) {
   const {
     user,
@@ -38,8 +45,9 @@ export function SettingsView({
     clearAuthError,
   } = useAuth();
 
-  const [showProfileCard, setShowProfileCard] = useState<boolean>(true);
   const [signingIn, setSigningIn] = useState(false);
+  const [showMasterPromptsModal, setShowMasterPromptsModal] = useState(false);
+  const [showSymposiumExplainer, setShowSymposiumExplainer] = useState(false);
 
   const isMember = Boolean(user);
   const isDarkActive = isMember && themePreference === 'dark';
@@ -189,12 +197,14 @@ export function SettingsView({
             {!isMember && (
               <button
                 type="button"
-                onClick={() => setShowProfileCard((prev) => !prev)}
-                aria-expanded={showProfileCard}
-                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#8A5A3B] hover:bg-[#73492E] text-[#F4EFE2] text-sm font-semibold transition-colors cursor-pointer"
+                disabled={signingIn || authLoading}
+                onClick={() => void handleCreateAccount()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#8A5A3B] hover:bg-[#73492E] disabled:opacity-60 text-[#F4EFE2] text-sm font-semibold transition-colors cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>Δημιουργία προφίλ</span>
+                <span>
+                  {signingIn ? 'Σύνδεση σε εξέλιξη...' : 'Δημιουργία προφίλ'}
+                </span>
               </button>
             )}
 
@@ -238,28 +248,15 @@ export function SettingsView({
         )}
 
         {/* Explanatory Member Privileges Card */}
-        {(showProfileCard || isMember) && (
-          <div className="rounded-2xl border border-[#8A5A3B]/50 dark:border-[#C59B6D]/50 bg-[#ECE6D4] dark:bg-[#1B1B18] p-5 sm:p-6 space-y-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-serif-slab font-semibold uppercase tracking-wider text-[#8A5A3B] dark:text-[#C59B6D]">
-                  Τι ξεκλειδώνει ο Λογαριασμός Μέλους
-                </p>
-                <h3 className="mt-1 font-display text-xl sm:text-2xl font-bold text-[#2B2A25] dark:text-[#ECE6D4]">
-                  Προνόμια Μελών στην Ψηφιακή Αγορά
-                </h3>
-              </div>
-              {!isMember && (
-                <button
-                  type="button"
-                  onClick={() => setShowProfileCard(false)}
-                  aria-label="Κλείσιμο καρτέλας προφίλ"
-                  className="p-1.5 rounded-lg text-[#5C5C50] hover:bg-[#9D9D8C]/20 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+        <div className="rounded-2xl border border-[#8A5A3B]/50 dark:border-[#C59B6D]/50 bg-[#ECE6D4] dark:bg-[#1B1B18] p-5 sm:p-6 space-y-5">
+          <div>
+            <p className="text-xs font-serif-slab font-semibold uppercase tracking-wider text-[#8A5A3B] dark:text-[#C59B6D]">
+              Τι ξεκλειδώνει ο Λογαριασμός Μέλους
+            </p>
+            <h3 className="mt-1 font-display text-xl sm:text-2xl font-bold text-[#2B2A25] dark:text-[#ECE6D4]">
+              Προνόμια Μελών στην Ψηφιακή Αγορά
+            </h3>
+          </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl border border-[#9D9D8C]/45 dark:border-[#6E6E60]/50 bg-[#F4EFE2] dark:bg-[#25241F] space-y-1.5">
@@ -333,6 +330,63 @@ export function SettingsView({
                   </button>
                 )}
               </div>
+
+              {/* 6. Open Source Master Prompts */}
+              <div className="md:col-span-2 p-4 sm:p-5 rounded-xl border border-[#8A5A3B]/45 dark:border-[#C59B6D]/50 bg-[#F4EFE2] dark:bg-[#25241F] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 text-[#8A5A3B] dark:text-[#C59B6D] font-semibold text-sm">
+                    <Code2 className="w-4 h-4 shrink-0" />
+                    <span>6. Open Source Master Prompts (Full-Stack Αρχιτεκτονική)</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#5C5C50] dark:text-[#B5B2A2] leading-relaxed">
+                    Ψηφιακοί οδηγοί δημιουργίας αρχιτεκτονικής εφαρμογών — <em>Master System Prompts Full-Stack</em> με συμπυκνωμένη τεχνολογία έτοιμη προγραμματισμένη. Άνοιξε την αναλυτική επεξήγηση για να κατανοήσεις τι ακριβώς εκτελεί κάθε στρώμα, ώστε να μην μένει αναξιοποίητο.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMasterPromptsModal(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl border border-[#8A5A3B] dark:border-[#C59B6D] text-[#8A5A3B] dark:text-[#C59B6D] hover:bg-[#8A5A3B]/10 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Αναλυτική Επεξήγηση</span>
+                </button>
+              </div>
+
+              {/* 7. Digital Symposium of Philosophers */}
+              <div className="md:col-span-2 p-4 sm:p-5 rounded-xl border border-[#8A5A3B]/45 dark:border-[#C59B6D]/50 bg-[#F4EFE2] dark:bg-[#25241F] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 text-[#8A5A3B] dark:text-[#C59B6D] font-semibold text-sm">
+                    <Users className="w-4 h-4 shrink-0" />
+                    <span>7. Ψηφιακό Συμπόσιο Φιλοσόφων (Mindmap, Συννεφάκια &amp; Premium Φωνητικό TTS)</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#5C5C50] dark:text-[#B5B2A2] leading-relaxed">
+                    Για ψυχαγωγία και διαλεκτική: κάλεσε 3, 6, 9 ή 10 φιλοσόφους της επιλογής σου (χειροκίνητα από mindmap με dropdown 68 στοχαστών ή 12 έτοιμα θεματικά πρότυπα) σε ειδική σκηνή με συμβολικά εικονίδια, συννεφάκια άποψης και προαιρετική ζωντανή φωνητική συνομιλία TTS με επαγγελματικές φωνές (υπό όρους δίκαιης χρήσης).
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap sm:flex-col items-stretch sm:items-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowSymposiumExplainer(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl border border-[#9D9D8C]/70 dark:border-[#6E6E60] text-[#2B2A25] dark:text-[#ECE6D4] hover:border-[#8A5A3B] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-[#8A5A3B] dark:text-[#C59B6D]" />
+                    <span>Εκτενής Επεξήγηση</span>
+                  </button>
+
+                  {isMember && (
+                    <button
+                      type="button"
+                      onClick={onNavigateSymposium}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#8A5A3B] hover:bg-[#73492E] dark:bg-[#C59B6D] dark:hover:bg-[#D4AE82] text-[#F4EFE2] dark:text-[#1B1B18] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                    >
+                      <span>Δημιουργία Συμποσίου</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
             {!isMember && (
@@ -355,9 +409,23 @@ export function SettingsView({
                 </button>
               </div>
             )}
-          </div>
-        )}
+        </div>
       </section>
+
+      <MasterPromptsModal
+        isOpen={showMasterPromptsModal}
+        isMember={isMember}
+        onClose={() => setShowMasterPromptsModal(false)}
+        onSignIn={() => void handleCreateAccount()}
+      />
+
+      <SymposiumExplainerModal
+        isOpen={showSymposiumExplainer}
+        isMember={isMember}
+        onClose={() => setShowSymposiumExplainer(false)}
+        onLaunchSymposium={onNavigateSymposium}
+        onSignIn={() => void handleCreateAccount()}
+      />
     </div>
   );
 }

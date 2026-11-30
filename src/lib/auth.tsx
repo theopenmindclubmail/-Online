@@ -6,7 +6,7 @@ import {
   type User,
 } from 'firebase/auth';
 import {doc, getDoc, serverTimestamp, setDoc, updateDoc} from 'firebase/firestore/lite';
-import {createContext, useContext, useEffect, useState, type ReactNode} from 'react';
+import {createContext, useContext, useEffect, useRef, useState, type ReactNode} from 'react';
 import {auth, db} from './firebase';
 import {OperationType, handleFirestoreError} from './firestoreError';
 
@@ -43,12 +43,23 @@ const AuthContext = createContext<AuthContextValue>({
 const MEMBER_UID_STORAGE = 'agora-member-uid';
 const THEME_STORAGE = 'agora-theme';
 
+function extractFirebaseAuthError(err: unknown): {code: string; message: string} {
+  if (err && typeof err === 'object') {
+    const record = err as {code?: unknown; message?: unknown};
+    const code = typeof record.code === 'string' ? record.code : '';
+    const message = typeof record.message === 'string' ? record.message : '';
+    return {code, message};
+  }
+  return {code: '', message: ''};
+}
+
 export function AuthProvider({children}: {children: ReactNode}) {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [themePreference, setThemePreferenceState] = useState<MemberThemePreference>('light');
   const [enrichedEdition, setEnrichedEditionState] = useState<boolean>(false);
+  const signInInFlightRef = useRef(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
@@ -127,22 +138,58 @@ export function AuthProvider({children}: {children: ReactNode}) {
   }, []);
 
   const signInWithGoogle = async (): Promise<boolean> => {
+    if (signInInFlightRef.current) return false;
+    signInInFlightRef.current = true;
     setAuthError(null);
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({prompt: 'select_account'});
-      await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      if (result.user) {
+        setUser(result.user);
+      }
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed-by-user')) {
+      const {code, message} = extractFirebaseAuthError(err);
+      const combined = `${code} ${message}`;
+      console.error('Google Sign-In failed:', code || message, err);
+
+      if (combined.includes('unauthorized-domain')) {
+        const host =
+          typeof window !== 'undefined' ? window.location.hostname : 'αυτό το domain';
+        setAuthError(
+          `Το domain «${host}» δεν έχει προστεθεί στα εξουσιοδοτημένα domains του Firebase (auth/unauthorized-domain). Για να ολοκληρώνεται η εγγραφή, πρόσθεσε το «${host}» στο Firebase Console → Authentication → Settings → Authorized domains.`,
+        );
+      } else if (combined.includes('popup-closed-by-user')) {
         setAuthError('Το παράθυρο σύνδεσης έκλεισε πριν ολοκληρωθεί η δημιουργία προφίλ.');
-      } else if (msg.includes('popup-blocked')) {
-        setAuthError('Ο περιηγητής εμπόδισε το παράθυρο σύνδεσης. Επίτρεψε τα αναδυόμενα παράθυρα για αυτή τη σελίδα.');
+      } else if (combined.includes('cancelled-popup-request')) {
+        setAuthError('Υπήρχε ήδη ένα ανοιχτό παράθυρο σύνδεσης Google. Δοκίμασε ξανά με ένα κλικ.');
+      } else if (combined.includes('popup-blocked')) {
+        setAuthError(
+          'Ο περιηγητής εμπόδισε το παράθυρο σύνδεσης. Επίτρεψε τα αναδυόμενα παράθυρα (pop-ups) για αυτή τη σελίδα.',
+        );
+      } else if (combined.includes('operation-not-allowed')) {
+        setAuthError(
+          'Η σύνδεση με Google δεν είναι ενεργοποιημένη στις ρυθμίσεις παρόχων του Firebase Authentication (auth/operation-not-allowed).',
+        );
+      } else if (combined.includes('network-request-failed')) {
+        setAuthError(
+          'Πρόβλημα δικτύου κατά τη σύνδεση με τους διακομιστές Google. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.',
+        );
+      } else if (combined.includes('web-storage-unsupported')) {
+        setAuthError(
+          'Ο περιηγητής μπλοκάρει την αποθήκευση συνεδρίας (cookies/storage) που απαιτείται για τη σύνδεση Google.',
+        );
       } else {
-        setAuthError('Δεν κατέστη δυνατή η σύνδεση αυτή τη στιγμή. Δοκίμασε ξανά.');
+        setAuthError(
+          code
+            ? `Δεν κατέστη δυνατή η ολοκλήρωση της σύνδεσης (${code}). Δοκίμασε ξανά.`
+            : 'Δεν κατέστη δυνατή η σύνδεση αυτή τη στιγμή. Δοκίμασε ξανά.',
+        );
       }
       return false;
+    } finally {
+      signInInFlightRef.current = false;
     }
   };
 

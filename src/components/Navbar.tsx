@@ -4,11 +4,12 @@ import {useLanguage} from '../lib/i18n';
 import type {ExperienceType} from './ExperiencePopupModal';
 
 interface NavbarProps {
-  currentView: 'home' | 'profile' | 'terms' | 'settings' | 'minoan' | ExperienceType;
+  currentView: 'home' | 'profile' | 'terms' | 'settings' | 'minoan' | 'symposium' | ExperienceType;
   onNavigateHome: () => void;
   onNavigateSettings: () => void;
   onOpenExperiencePopup: (exp: ExperienceType) => void;
   onOpenQuickPhilosopher: () => void;
+  onOpenOnboarding: () => void;
 }
 
 export function Navbar({
@@ -17,6 +18,7 @@ export function Navbar({
   onNavigateSettings,
   onOpenExperiencePopup,
   onOpenQuickPhilosopher,
+  onOpenOnboarding,
 }: NavbarProps) {
   const {t} = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -28,7 +30,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-[#9D9D8C]/40 dark:border-[#6E6E60]/45 bg-[#ECE6D4]/92 dark:bg-[#1B1B18]/92 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 lg:gap-6">
+      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3 xl:gap-5">
         {/* Zone 1: Single-element Brand Logo Wordmark */}
         <a
           href="/"
@@ -44,14 +46,14 @@ export function Navbar({
             src="/assets/logo-agora.png"
             alt={t('Ψηφιακή Αγορά', 'Digital Agora')}
             referrerPolicy="no-referrer"
-            className="h-5 sm:h-6 w-auto max-w-[210px] sm:max-w-[245px] object-contain dark:invert dark:brightness-95 select-none"
+            className="h-5 sm:h-6 w-auto max-w-[165px] sm:max-w-[190px] xl:max-w-[235px] object-contain dark:invert dark:brightness-95 select-none"
           />
         </a>
 
         {/* Zone 2: Concise single-line nav links (Desktop) */}
         <nav
           aria-label={t('Κύρια πλοήγηση', 'Main navigation')}
-          className="hidden lg:flex items-center gap-3 xl:gap-4 text-[13px] xl:text-sm font-medium text-[#5C5C50] dark:text-[#B5B2A2]"
+          className="hidden lg:flex items-center gap-2.5 xl:gap-4 text-[12px] xl:text-sm font-medium text-[#5C5C50] dark:text-[#B5B2A2]"
         >
           <a
             href="/"
@@ -127,12 +129,20 @@ export function Navbar({
           </a>
         </nav>
 
-        {/* Zone 3: Primary Action + Mobile Drawer Trigger */}
+        {/* Zone 3: Onboarding + Primary Action + Mobile Drawer Trigger */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={onOpenOnboarding}
+            className="hidden md:inline-flex items-center justify-center px-2.5 py-1.5 min-h-[34px] rounded-lg border border-[#9D9D8C]/50 dark:border-[#6E6E60]/55 text-[11px] font-medium text-[#5C5C50] dark:text-[#B5B2A2] hover:text-[#2B2A25] dark:hover:text-[#ECE6D4] hover:border-[#8A5A3B]/60 dark:hover:border-[#C59B6D]/60 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            Ξεκίνα εδώ (Onboarding)
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenQuickPhilosopher}
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 min-h-[38px] rounded-lg bg-[#8A5A3B] hover:bg-[#73492E] dark:bg-[#C59B6D] dark:hover:bg-[#D4AE82] text-[#F4EFE2] dark:text-[#1B1B18] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center px-3.5 xl:px-4 py-2 min-h-[38px] rounded-lg bg-[#8A5A3B] hover:bg-[#73492E] dark:bg-[#C59B6D] dark:hover:bg-[#D4AE82] text-[#F4EFE2] dark:text-[#1B1B18] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             {t('Διάλογος με Σωκράτη', 'Chat with Socrates')}
           </button>
@@ -209,6 +219,16 @@ export function Navbar({
             >
               {t('Ρυθμίσεις', 'Settings')}
             </a>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenOnboarding();
+              }}
+              className="w-full text-left px-3 py-3 min-h-[44px] rounded-lg font-medium text-sm text-[#8A5A3B] dark:text-[#C59B6D] hover:bg-[#ECE6D4] dark:hover:bg-[#1B1B18] transition-colors cursor-pointer"
+            >
+              Ξεκίνα εδώ (Onboarding)
+            </button>
           </nav>
         </div>
       )}

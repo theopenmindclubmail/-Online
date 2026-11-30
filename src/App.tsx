@@ -7,9 +7,11 @@ import {HomeView} from './components/HomeView';
 import {InteractiveViews} from './components/InteractiveViews';
 import {MinoanJourneyView} from './components/MinoanJourneyView';
 import {Navbar} from './components/Navbar';
+import {OnboardingModal} from './components/OnboardingModal';
 import type {ChatPromptRequest} from './components/PhilosopherChat';
 import {PhilosopherProfile} from './components/PhilosopherProfile';
 import {SettingsView} from './components/SettingsView';
+import {SymposiumView} from './components/SymposiumView';
 import {TermsView} from './components/TermsView';
 import {WisdomCardModal, type WisdomCardPayload} from './components/WisdomCardModal';
 import {PHILOSOPHERS, getPhilosopherBySlug} from './data/philosophers';
@@ -26,6 +28,7 @@ type RouteState =
   | {view: 'terms'}
   | {view: 'settings'}
   | {view: 'minoan'}
+  | {view: 'symposium'}
   | {view: ExperienceType};
 
 const EXPERIENCE_PATHS: Record<ExperienceType, string> = {
@@ -40,6 +43,7 @@ function parseRouteFromUrl(): RouteState {
   if (path === '/terms') return {view: 'terms'};
   if (path === '/settings') return {view: 'settings'};
   if (path === '/minoan-journey') return {view: 'minoan'};
+  if (path === '/symposium') return {view: 'symposium'};
   if (path === '/games') return {view: 'games'};
   if (path === '/questions') return {view: 'questions'};
   if (path === '/quizzes') return {view: 'quiz'};
@@ -62,6 +66,7 @@ export default function App() {
   const [copyrightModalPhilosopher, setCopyrightModalPhilosopher] = useState<Philosopher | null>(null);
   const [wisdomCardPayload, setWisdomCardPayload] = useState<WisdomCardPayload | null>(null);
   const [experiencePopup, setExperiencePopup] = useState<ExperienceType | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const isOnline = useOnlineStatus();
   const isDark = Boolean(user && themePreference === 'dark');
@@ -124,6 +129,12 @@ export default function App() {
     window.scrollTo({top: 0, behavior: 'smooth'});
   };
 
+  const navigateToSymposium = () => {
+    window.history.pushState({}, '', '/symposium');
+    setRoute({view: 'symposium'});
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  };
+
   const navigateToPhilosopher = (
     slug: string,
     question?: string,
@@ -170,6 +181,7 @@ export default function App() {
         onNavigateSettings={navigateToSettings}
         onOpenExperiencePopup={(exp) => setExperiencePopup(exp)}
         onOpenQuickPhilosopher={() => navigateToPhilosopher('sokratis')}
+        onOpenOnboarding={() => setShowOnboarding(true)}
       />
 
       {!isOnline && (
@@ -224,11 +236,20 @@ export default function App() {
           <SettingsView
             onNavigateHome={navigateHome}
             onNavigateMinoanJourney={navigateToMinoanJourney}
+            onNavigateSymposium={navigateToSymposium}
           />
         )}
 
         {route.view === 'minoan' && (
           <MinoanJourneyView
+            onNavigateHome={navigateHome}
+            onNavigateSettings={navigateToSettings}
+            onSelectPhilosopher={navigateToPhilosopher}
+          />
+        )}
+
+        {route.view === 'symposium' && (
+          <SymposiumView
             onNavigateHome={navigateHome}
             onNavigateSettings={navigateToSettings}
             onSelectPhilosopher={navigateToPhilosopher}
@@ -261,6 +282,12 @@ export default function App() {
         experience={experiencePopup}
         onClose={() => setExperiencePopup(null)}
         onEnterExperience={handleEnterExperience}
+      />
+
+      <OnboardingModal
+        isOpen={showOnboarding}
+        onClose={() => setShowOnboarding(false)}
+        onTryExample={(slug, question) => navigateToPhilosopher(slug, question)}
       />
     </div>
   );
