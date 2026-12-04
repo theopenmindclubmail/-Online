@@ -11,6 +11,7 @@ interface HomeViewProps {
   onClearConcept: () => void;
   onSelectPhilosopher: (slug: string, question?: string) => void;
   onNavigateMinoanJourney: () => void;
+  onNavigateHealthyBody: () => void;
 }
 
 const PRESERVATION_FILTERS: Array<{
@@ -47,6 +48,7 @@ export function HomeView({
   onClearConcept,
   onSelectPhilosopher,
   onNavigateMinoanJourney,
+  onNavigateHealthyBody,
 }: HomeViewProps) {
   const {lang, t} = useLanguage();
   const {user, enrichedEdition} = useAuth();
@@ -206,6 +208,55 @@ export function HomeView({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Featured Category Entry: Νους Υγιής Εν Σώματι Υγιή */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8">
+        <button
+          type="button"
+          onClick={onNavigateHealthyBody}
+          className="w-full group text-left rounded-2xl border border-[#8A5A3B]/50 dark:border-[#C59B6D]/55 bg-[#F4EFE2] dark:bg-[#25241F] hover:border-[#8A5A3B] dark:hover:border-[#C59B6D] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch transition-colors cursor-pointer"
+        >
+          <div className="lg:col-span-5 aspect-[16/9] lg:aspect-auto bg-[#ECE6D4] dark:bg-[#1B1B18] overflow-hidden">
+            <img
+              src="/src/assets/images/wellness_hero_sanctuary_1796404842158.jpg"
+              alt={t(
+                'Νους Υγιής Εν Σώματι Υγιή — Φυσικά Συμπληρώματα Πρόληψης',
+                'Sound Mind in a Sound Body — Natural Preventive Supplements',
+              )}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+            />
+          </div>
+          <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <p className="text-xs font-serif-slab font-semibold tracking-wide text-[#8A5A3B] dark:text-[#C59B6D]">
+                {t(
+                  'Νέα Κατηγορία · Πρόληψη Υγείας Σώματος & Ψυχισμού · Digistore24.com',
+                  'New Category · Mind & Body Prevention · Digistore24.com',
+                )}
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#2B2A25] dark:text-[#ECE6D4] group-hover:text-[#8A5A3B] dark:group-hover:text-[#C59B6D] transition-colors">
+                {t('Νους Υγιής Εν Σώματι Υγιή', 'A Sound Mind in a Sound Body')}
+              </h2>
+              <p className="text-sm sm:text-base text-[#5C5C50] dark:text-[#B5B2A2] leading-relaxed">
+                {t(
+                  'Είσοδος σε έναν εξειδικευμένο κόσμο πληροφόρησης φυσικών συμπληρωμάτων διατροφής για πρόληψη, διαύγεια νου, συναισθηματική ισορροπία και σωματική ευεξία — με μετρήσιμα αποτελέσματα, πρωτόκολλα επιτυχίας και ασφαλείς πληρωμές μέσω Digistore24.com.',
+                  'Enter an informative world of standardized natural supplements for preventive health, cognitive clarity, and emotional balance — with measurable milestones and secure Digistore24.com checkout.',
+                )}
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#8A5A3B] dark:text-[#C59B6D]">
+              <span>
+                {t(
+                  'Είσοδος στην Κατηγορία Φυσικών Συμπληρωμάτων',
+                  'Enter Natural Supplements Category',
+                )}
+              </span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            </div>
+          </div>
+        </button>
       </section>
 
       {/* Catalog Filters & Visual Timeline Grid */}

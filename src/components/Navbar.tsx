@@ -4,9 +4,18 @@ import {useLanguage} from '../lib/i18n';
 import type {ExperienceType} from './ExperiencePopupModal';
 
 interface NavbarProps {
-  currentView: 'home' | 'profile' | 'terms' | 'settings' | 'minoan' | 'symposium' | ExperienceType;
+  currentView:
+    | 'home'
+    | 'profile'
+    | 'terms'
+    | 'settings'
+    | 'minoan'
+    | 'symposium'
+    | 'healthyBody'
+    | ExperienceType;
   onNavigateHome: () => void;
   onNavigateSettings: () => void;
+  onNavigateHealthyBody: () => void;
   onOpenExperiencePopup: (exp: ExperienceType) => void;
   onOpenQuickPhilosopher: () => void;
   onOpenOnboarding: () => void;
@@ -16,6 +25,7 @@ export function Navbar({
   currentView,
   onNavigateHome,
   onNavigateSettings,
+  onNavigateHealthyBody,
   onOpenExperiencePopup,
   onOpenQuickPhilosopher,
   onOpenOnboarding,
@@ -114,6 +124,20 @@ export function Navbar({
             Unlock the City
           </button>
           <a
+            href="/nous-ygieis"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigateHealthyBody();
+            }}
+            className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+              currentView === 'healthyBody'
+                ? 'border-[#8A5A3B] dark:border-[#C59B6D] text-[#2B2A25] dark:text-[#ECE6D4]'
+                : 'border-transparent hover:text-[#2B2A25] dark:hover:text-[#ECE6D4]'
+            }`}
+          >
+            {t('Νους & Σώμα', 'Mind & Body')}
+          </a>
+          <a
             href="/settings"
             onClick={(e) => {
               e.preventDefault();
@@ -208,6 +232,17 @@ export function Navbar({
             >
               {t('Κυνήγι Θησαυρού – Unlock the City', 'Treasure Hunt – Unlock the City')}
             </button>
+            <a
+              href="/nous-ygieis"
+              onClick={(e) => {
+                e.preventDefault();
+                setMobileOpen(false);
+                onNavigateHealthyBody();
+              }}
+              className="w-full text-left px-3 py-3 min-h-[44px] rounded-lg font-medium text-base text-[#2B2A25] dark:text-[#ECE6D4] hover:bg-[#ECE6D4] dark:hover:bg-[#1B1B18] transition-colors flex items-center"
+            >
+              {t('Νους Υγιής Εν Σώματι Υγιή', 'Sound Mind in a Sound Body')}
+            </a>
             <a
               href="/settings"
               onClick={(e) => {

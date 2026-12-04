@@ -3,6 +3,7 @@ import {BackToTopButton} from './components/BackToTopButton';
 import {CopyrightModal} from './components/CopyrightModal';
 import {ExperiencePopupModal, type ExperienceType} from './components/ExperiencePopupModal';
 import {Footer} from './components/Footer';
+import {HealthyMindBodyView} from './components/HealthyMindBodyView';
 import {HomeView} from './components/HomeView';
 import {InteractiveViews} from './components/InteractiveViews';
 import {MinoanJourneyView} from './components/MinoanJourneyView';
@@ -29,6 +30,7 @@ type RouteState =
   | {view: 'settings'}
   | {view: 'minoan'}
   | {view: 'symposium'}
+  | {view: 'healthyBody'}
   | {view: ExperienceType};
 
 const EXPERIENCE_PATHS: Record<ExperienceType, string> = {
@@ -44,6 +46,7 @@ function parseRouteFromUrl(): RouteState {
   if (path === '/settings') return {view: 'settings'};
   if (path === '/minoan-journey') return {view: 'minoan'};
   if (path === '/symposium') return {view: 'symposium'};
+  if (path === '/nous-ygieis') return {view: 'healthyBody'};
   if (path === '/games') return {view: 'games'};
   if (path === '/questions') return {view: 'questions'};
   if (path === '/quizzes') return {view: 'quiz'};
@@ -135,6 +138,12 @@ export default function App() {
     window.scrollTo({top: 0, behavior: 'smooth'});
   };
 
+  const navigateToHealthyBody = () => {
+    window.history.pushState({}, '', '/nous-ygieis');
+    setRoute({view: 'healthyBody'});
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  };
+
   const navigateToPhilosopher = (
     slug: string,
     question?: string,
@@ -179,6 +188,7 @@ export default function App() {
         currentView={route.view}
         onNavigateHome={navigateHome}
         onNavigateSettings={navigateToSettings}
+        onNavigateHealthyBody={navigateToHealthyBody}
         onOpenExperiencePopup={(exp) => setExperiencePopup(exp)}
         onOpenQuickPhilosopher={() => navigateToPhilosopher('sokratis')}
         onOpenOnboarding={() => setShowOnboarding(true)}
@@ -203,6 +213,7 @@ export default function App() {
             onClearConcept={() => setActiveConcept(null)}
             onSelectPhilosopher={navigateToPhilosopher}
             onNavigateMinoanJourney={navigateToMinoanJourney}
+            onNavigateHealthyBody={navigateToHealthyBody}
           />
         )}
 
@@ -252,6 +263,13 @@ export default function App() {
           <SymposiumView
             onNavigateHome={navigateHome}
             onNavigateSettings={navigateToSettings}
+            onSelectPhilosopher={navigateToPhilosopher}
+          />
+        )}
+
+        {route.view === 'healthyBody' && (
+          <HealthyMindBodyView
+            onNavigateHome={navigateHome}
             onSelectPhilosopher={navigateToPhilosopher}
           />
         )}

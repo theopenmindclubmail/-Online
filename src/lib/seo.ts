@@ -39,7 +39,18 @@ function upsertJsonLd(payload: Record<string, unknown>) {
 }
 
 export function applyRouteSeoMetadata(options: {
-  view: 'home' | 'profile' | 'games' | 'questions' | 'quiz' | 'city' | 'terms' | 'settings' | 'minoan' | 'symposium';
+  view:
+    | 'home'
+    | 'profile'
+    | 'games'
+    | 'questions'
+    | 'quiz'
+    | 'city'
+    | 'terms'
+    | 'settings'
+    | 'minoan'
+    | 'symposium'
+    | 'healthyBody';
   philosopher?: Philosopher | null;
   lang: AppLanguage;
 }) {
@@ -182,6 +193,14 @@ export function applyRouteSeoMetadata(options: {
         'Κάλεσε 3 έως 10 αρχαίους φιλοσόφους με mindmap επιλογή ή θεματικά πρότυπα σε ζωντανό πολυφωνικό διάλογο βάσει των αυθεντικών τους έργων.',
       descEn:
         'Convene 3 to 10 ancient Greek philosophers via mindmap selection or curated templates for a multi-voice AI dialogue grounded in authentic works.',
+    },
+    healthyBody: {
+      titleEl: 'Νους Υγιής Εν Σώματι Υγιή — Φυσικά Συμπληρώματα · Ψηφιακή Αγορά',
+      titleEn: 'Sound Mind in a Sound Body — Natural Supplements · Digital Agora',
+      descEl:
+        'Κατηγορία φυσικών συμπληρωμάτων διατροφής για πρόληψη σώματος, νοητική διαύγεια και ψυχική ισορροπία, με ασφαλείς πληρωμές μέσω Digistore24.com.',
+      descEn:
+        'Curated natural nutritional supplements for preventive body health, cognitive clarity, and emotional balance with secure Digistore24.com checkout.',
     },
   };
 
